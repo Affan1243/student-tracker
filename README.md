@@ -1,43 +1,46 @@
 # Student Tracker
 
-Student Tracker is a web app for recording student attendance and assignment scores by course. It uses Node.js, Express, EJS, and MySQL.
+Manage course rosters, class attendance, and assignment scores in one web app. Student Tracker uses **Node.js**, **Express**, **EJS**, and **MySQL** to connect classroom workflows to a relational database.
 
-| Area | What you can do |
+[Quick start](#quick-start) · [Screenshots](#screenshots) · [Database design](#database-design)
+
+![Student Tracker dashboard with shortcuts for students, attendance, assignments, and courses](docs/screenshots/dashboard.png)
+
+## Screenshots
+
+These screenshots show the running app with fictional students and courses. Select an image to view it at full size.
+
+| Student roster | Course enrollment |
 | --- | --- |
-| Students | Add student profiles and view the student roster. |
-| Courses | Create courses, enroll students, and view each course roster. |
-| Attendance | Create class sessions and record Present, Absent, Late, or Excused for enrolled students. |
-| Assignments | Create assignments with due dates and maximum scores, then enter scores and feedback. |
-| Student summaries | Get course enrollments, attendance counts, and assignment scores as JSON. |
+| ![Student roster showing enrollment dates and attendance totals](docs/screenshots/students.png) | ![Course enrollment form and roster for Relational Database Design](docs/screenshots/enrollment.png) |
+| Add student profiles and review attendance totals. | Create courses and enroll students in a course roster. |
+| **Attendance** | **Assignment scores** |
+| ![Class attendance form with saved statuses and notes](docs/screenshots/attendance.png) | ![Assignment grading form with scores and feedback for enrolled students](docs/screenshots/assignments.png) |
+| Mark students present, absent, late, or excused. | Enter grades and feedback for an assignment. |
 
-## Run locally
+## Quick start
 
-**Prerequisites** · [Node.js](https://nodejs.org/) 22.9 or later, npm, and a running [MySQL](https://dev.mysql.com/downloads/mysql/) 8.x server.
+Install [Node.js 22.9 or later](https://nodejs.org/) with npm and start a [MySQL 8 server](https://dev.mysql.com/downloads/mysql/). The workflow shown above was tested on MySQL 8.4.
 
-### 1. Open the project and install dependencies
-
-In VS Code, choose **File → Open Folder** and select the repository folder containing `package.json`, `server.js`, and `a.sql`. Open **Terminal → New Terminal** and run:
+### 1. Open the project
 
 ```sh
+git clone https://github.com/Affan1243/student-tracker.git
+cd student-tracker
 npm ci
 ```
 
-### 2. Initialize the database
+In VS Code, choose **File → Open Folder** and open the `student-tracker` folder containing `server.js`, `package.json`, and `a.sql`.
 
-From the project folder, start the MySQL client with an account allowed to create the database, tables, trigger, and stored procedure. Replace `root` if you use a different setup account.
+### 2. Create the database
+
+From the project folder, connect to MySQL with an account that can create the database, tables, trigger, and procedure. Use your setup account in place of `root` if needed.
 
 ```sh
 mysql --user=root --password
 ```
 
-At the MySQL prompt, run:
-
-```sql
-source a.sql;
-exit
-```
-
-You can also open and run the entire `a.sql` script in MySQL Workbench. The script creates the `student_tracker_db` database and its tables. Add demo records through the app after setup.
+At the MySQL prompt, run `source a.sql;` and then `exit`. In MySQL Workbench, open and execute the entire `a.sql` script. Either approach creates the `student_tracker_db` database with empty tables.
 
 ### 3. Configure and start the app
 
@@ -47,30 +50,38 @@ Copy `.env.example` to `.env`. In PowerShell, run:
 Copy-Item .env.example .env
 ```
 
-Set `DB_USER` and `DB_PASSWORD` in `.env` to your local MySQL credentials. Keep the password in quotes if it contains `#` or spaces. Update `DB_HOST` and `DB_PORT` if your server uses a different address. The app account needs to read, insert, and update records and execute the summary procedure.
+Set `DB_USER` and `DB_PASSWORD` to your MySQL credentials. Update `DB_HOST` and `DB_PORT` if MySQL uses a different address. Keep credentials in `.env`. The app account needs to read, insert, and update records and execute the student summary procedure.
 
 ```sh
 npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000). If the dashboard loads but a data page returns a database connection error, check that MySQL is running, the schema was imported, and `.env` matches your MySQL connection.
+Open [http://localhost:3000](http://localhost:3000). If the dashboard opens but a data page returns a connection error, check that MySQL is running, `a.sql` finished importing, and `.env` matches the connection.
 
-## Try the workflow
+## Try it with sample data
 
 1. Add a fictional student on **Students**.
-2. Create a course on **Courses**, then use **Enroll Student** to add the student to it.
-3. Create a class session on **Attendance**, then mark the student's attendance.
-4. Create an assignment on **Assignments**, then use **Submit Scores** to add a score and feedback.
-5. Visit `/student-summary/1` for the JSON summary. Replace `1` with the numeric ID from the Students table.
+2. Create a course on **Courses**, then choose **Enroll Students** for that course.
+3. Create a session on **Attendance** and choose **Mark Attendance** to save a status and optional notes.
+4. Create an assignment on **Assignments** and choose **Submit Scores** to record a grade and feedback.
+5. Open `/student-summary/1` to see the student's courses, attendance counts, and assignment scores as JSON. Replace `1` with the numeric **ID** from the Students table.
 
-Run the demo locally with fictional data. Anyone who can reach the app can view and submit records.
+Use fictional records for local demos. Anyone who can reach the app can view and submit records.
 
-## Project layout
+## Database design
+
+The `enrollments` table links students and courses. Attendance records link an enrollment to a class session, and submissions link a student to an assignment. Unique constraints prevent duplicate enrollments, attendance records, and submissions for the same pair of records.
+
+- `update_student_attendance_summary` increments the student-level present or absent total when an attendance record is inserted.
+- `GetStudentCourseSummary` calculates per-course attendance counts and returns assignment scores for the requested student.
+
+## Project structure
 
 | Path | Purpose |
 | --- | --- |
-| `server.js` | Express routes, database queries, and form handling. |
-| `a.sql` | MySQL schema, attendance insert trigger, and `GetStudentCourseSummary` procedure. |
-| `views/` | EJS templates for the dashboard and management pages. |
-| `public/style.css` | Shared stylesheet. |
-| `.env.example` | Template for local database and server settings. |
+| `server.js` | Express routes, form handling, and MySQL queries |
+| `a.sql` | Tables, relationships, attendance trigger, and student summary procedure |
+| `views/` | EJS templates for the dashboard and management pages |
+| `public/style.css` | Shared styles |
+| `.env.example` | Local configuration template |
+| `docs/screenshots/` | Screenshots of the running app with demo data |
